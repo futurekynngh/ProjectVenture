@@ -1,0 +1,31 @@
+; Engine configuration file.
+; Project Venture - Godot 4.3
+config_version=5
+
+[application]
+config/name="Project Venture"
+config/description="Open-world life and business simulation set in a modern Accra-inspired city."
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://icon.svg"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="landscape"
+
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+3d/run_on_separate_thread=true
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.45, 0.65, 0.85, 1)
+scaling_3d/scale=0.85
+anti_aliasing/quality/msaa_3d=2
