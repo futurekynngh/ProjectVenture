@@ -1,0 +1,40 @@
+workflows:
+  ios-unsigned:
+    name: Project Venture iOS (unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: latest
+      vars:
+        GODOT_VERSION: "4.3-stable"
+    scripts:
+      - name: Generate audio + icons
+        script: |
+          python3 tools/make_audio.py
+          python3 tools/make_icons.py
+          ls -lh audio assets
+      - name: Download Godot + export templates
+        script: |
+          curl -L -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q godot.zip
+          curl -L -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d templates_tmp
+          cp -R templates_tmp/templates/* "$HOME/Library/Application Support/Godot/export_templates/4.3.stable/"
+      - name: Export Xcode project from Godot
+        script: |
+          mkdir -p build/ios
+          ./Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" build/ios/ProjectVenture.xcodeproj
+          ls -la build/ios
+      - name: Build unsigned app with Xcode
+        script: |
+          xcodebuild archive -project build/ios/ProjectVenture.xcodeproj -scheme "ProjectVenture" -archivePath build/ios/App.xcarchive -configuration Release -destination "generic/platform=iOS" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="" PROVISIONING_PROFILE_SPECIFIER="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+      - name: Package unsigned IPA
+        script: |
+          cd build/ios
+          mkdir -p Payload
+          cp -R App.xcarchive/Products/Applications/*.app Payload/
+          zip -qry ProjectVenture-unsigned.ipa Payload
+          ls -lh ProjectVenture-unsigned.ipa
+    artifacts:
+      - build/ios/ProjectVenture-unsigned.ipa
