@@ -44,3 +44,5 @@ Godot 4.3 project. Open `project.godot` in Godot (Windows/Mac/Linux) and press �
 ## Controls
 Left thumb / WASD move • drag right side / right-mouse camera •
 INTERACT button / E • RUN button / Shift • BUSINESS / B • MAP / M • Esc menu.
+
+<!-- build trigger -->
