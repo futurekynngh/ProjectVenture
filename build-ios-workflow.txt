@@ -1,0 +1,71 @@
+name: Build Project Venture iOS (unsigned IPA)
+
+# Free route for Windows developers: GitHub's macOS runner does the
+# Xcode build, you download the unsigned .ipa and AltStore signs it
+# with your free Apple ID on your own iPhone (7-day signing).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: 4.3-stable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate audio + icons (binary assets are built, not stored in git)
+        run: |
+          python3 tools/make_audio.py
+          python3 tools/make_icons.py
+          ls -lh audio assets
+
+      - name: Download Godot + export templates
+        run: |
+          curl -L -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q godot.zip
+          curl -L -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d templates_tmp
+          cp -R templates_tmp/templates/* "$HOME/Library/Application Support/Godot/export_templates/4.3.stable/"
+          ls "$HOME/Library/Application Support/Godot/export_templates/4.3.stable/"
+
+      - name: Export Xcode project from Godot
+        run: |
+          mkdir -p build/ios
+          ./Godot.app/Contents/MacOS/Godot --headless --path . \
+            --export-release "iOS" build/ios/ProjectVenture.xcodeproj
+          ls -la build/ios
+
+      - name: Build unsigned app with Xcode
+        run: |
+          xcodebuild archive \
+            -project build/ios/ProjectVenture.xcodeproj \
+            -scheme "ProjectVenture" \
+            -archivePath build/ios/App.xcarchive \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          cd build/ios
+          mkdir -p Payload
+          cp -R App.xcarchive/Products/Applications/*.app Payload/
+          zip -qry ProjectVenture-unsigned.ipa Payload
+          ls -lh ProjectVenture-unsigned.ipa
+
+      - name: Upload IPA (download this)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectVenture-unsigned-ipa
+          path: build/ios/ProjectVenture-unsigned.ipa
+          retention-days: 14
